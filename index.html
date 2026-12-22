@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="kk" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Педагогика Тест 3 — Интерактивті Платформа</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            emeraldaccent: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            },
+            amberaccent: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .glass-card {
+      backdrop-filter: blur(12px);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.28s ease forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease forwards;
+    }
+    #confetti-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Custom Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3 rounded-2xl shadow-xl font-medium text-sm text-white bg-emerald-600 dark:bg-amber-600 transition-all duration-300"></div>
+
+  <!-- Importer Modal -->
+  <div id="importer-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 animate-pop">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h3 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📥</span> Мәтін / Сұрақ қосу (Importer)
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <code>ped3.doc</code> файлынан <code>&lt;question&gt;</code> және <code>&lt;variant&gt;</code> тегтері бар мәтінді қойыңыз. Бірінші <code>&lt;variant&gt;</code> әрқашан дұрыс жауап ретінде саналады.
+          </p>
+        </div>
+        <button onclick="closeImporter()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">✕</button>
+      </div>
+
+      <textarea id="importer-textarea" rows="8" placeholder="<question>Сұрақ мәтіні...&#10;<variant>Дұрыс жауап&#10;<variant>Қате жауап 1&#10;<variant>Қате жауап 2&#10;<variant>Қате жауап 3&#10;<variant>Қате жауап 4" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-amber-500 resize-y"></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button onclick="resetToDefaultBank()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors">
+          ↺ Әдепкі базаға оралу
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button onclick="closeImporter()" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            Жабу
+          </button>
+          <button onclick="parseAndImportQuestions()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-amber-500 hover:from-emerald-700 hover:to-amber-600 shadow-md shadow-emerald-500/20 transition-all">
+            Қосу және сақтау
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 glass-card">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button onclick="navigate('home')" class="flex items-center gap-3 text-left group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-500 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+          П3
+        </div>
+        <div class="hidden sm:block">
+          <h1 class="font-bold text-base leading-tight text-slate-900 dark:text-white">Педагогика Тест 3</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Интерактивті Платформа • ped3</p>
+        </div>
+      </button>
+
+      <!-- Actions & Gamification Badges -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button onclick="openImporter()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors flex items-center gap-1.5">
+          <span>📥</span>
+          <span class="hidden md:inline">Мәтін / Сұрақ қосу</span>
+          <span class="md:hidden">Қосу</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          <span>⚡</span>
+          <span id="header-xp">0 XP</span>
+          <span class="hidden md:inline text-emerald-400">|</span>
+          <span id="header-level" class="hidden md:inline">Деңгей 1</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 text-xs font-semibold text-amber-700 dark:text-amber-300" title="Қатарынан дұрыс жауаптар">
+          <span>🔥</span>
+          <span id="header-streak">0</span>
+        </div>
+
+        <button id="theme-toggle" onclick="toggleTheme()" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors" title="Тақырыпты ауыстыру">
+          <span id="theme-icon" class="text-base leading-none">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5">
+    <div class="inline-flex p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 gap-1">
+      <button id="tab-home" onclick="navigate('home')" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-emerald-600 dark:text-amber-400 shadow-sm">
+        🏠 Басты бет
+      </button>
+      <button id="tab-bank" onclick="navigate('bank')" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        📚 Сұрақтар банкі (<span id="total-count-tab">0</span>)
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- VIEW: HOME -->
+    <section id="view-home" class="animate-fade-in space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-amber-600 text-white p-6 sm:p-8 shadow-xl shadow-emerald-500/15">
+        <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-amber-300/20 blur-2xl"></div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div class="space-y-3 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm">
+              <span>ped3.doc</span> • <span id="hero-total-q">0 сұрақ</span> • <span>40 сұрақтан бөлінген</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Педагогика Тест 3 — Интерактивті Платформа</h2>
+            <p class="text-emerald-50 text-sm sm:text-base">
+              Оқу және емтихан режимдерінде дайындалыңыз, қателеріңізбен жұмыс істеңіз, XP жинап деңгейіңізді көтеріңіз.
+            </p>
+            <div class="pt-1">
+              <button onclick="openImporter()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-emerald-700 hover:bg-emerald-50 font-bold text-sm shadow-md transition-all">
+                <span>📥</span> Мәтін / Сұрақ қосу (Importer)
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 shrink-0">
+            <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3.5 text-center border border-white/10">
+              <div id="stat-best-avg" class="text-2xl font-extrabold">0%</div>
+              <div class="text-xs text-emerald-50">Орташа үздік</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3.5 text-center border border-white/10">
+              <div id="stat-wrong-count" class="text-2xl font-extrabold">0</div>
+              <div class="text-xs text-emerald-50">Қате сұрақтар</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Тест режимін таңдаңыз</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Оқу режимінде жауап бірден көрсетіледі, емтихан режимінде таймер жүреді.</p>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1 shrink-0">
+          <button id="mode-study-btn" onclick="setQuizMode('study')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+            📖 Оқу режимі
+          </button>
+          <button id="mode-exam-btn" onclick="setQuizMode('exam')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            ⏱ Емтихан режимі
+          </button>
+        </div>
+      </div>
+
+      <!-- Special Modes -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button onclick="startRandomQuiz()" class="group text-left bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-amber-500 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <span>🎲</span> Арнайы режим
+            </div>
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Кездейсоқ 40 сұрақ</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Барлық базадан кездейсоқ таңдалған 40 сұрақ</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform shrink-0">
+            ➜
+          </div>
+        </button>
+
+        <button onclick="startWrongReview()" class="group text-left bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <span>🔄</span> Қайталау
+            </div>
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Қатемен жұмыс</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Сақталған қате жауаптарды қайта өту (<span id="wrong-btn-count">0</span> сұрақ)</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform shrink-0">
+            ➜
+          </div>
+        </button>
+      </div>
+
+      <!-- Sections Grid -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-slate-900 dark:text-white">Бөлімдер (40 сұрақтан)</h3>
+          <button onclick="resetAllProgress()" class="text-xs font-medium text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors">
+            Прогресті тазалау
+          </button>
+        </div>
+        <div id="sections-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: QUIZ -->
+    <section id="view-quiz" class="hidden animate-fade-in max-w-3xl mx-auto space-y-5">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="confirmExitQuiz()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          ← Шығу
+        </button>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="quiz-title-badge" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Бөлім 1</span>
+          <span id="quiz-mode-badge" class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold">Оқу режимі</span>
+          <span id="quiz-timer" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50 text-xs font-bold tabular-nums">40:00</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span id="quiz-progress-text">Сұрақ 1 / 40</span>
+          <span id="quiz-progress-pct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-emerald-600 to-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-none space-y-6">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="question-text" class="text-lg sm:text-xl font-bold leading-relaxed text-slate-900 dark:text-white"></h2>
+        </div>
+
+        <div id="options-container" class="space-y-3"></div>
+
+        <!-- Feedback box (Study Mode) -->
+        <div id="study-feedback" class="hidden rounded-2xl p-4 text-sm font-medium"></div>
+
+        <!-- Controls -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div class="text-xs text-slate-400 hidden sm:block">
+            Пернетақта: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">1–5</kbd> таңдау • <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">Enter / →</kbd> келесі
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="prev-btn" onclick="prevQuestion()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              ← Алдыңғы
+            </button>
+            <button id="next-btn" onclick="nextQuestion()" disabled class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-amber-500 hover:from-emerald-700 hover:to-amber-600 disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-emerald-500/20 transition-all">
+              Келесі →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: RESULTS -->
+    <section id="view-results" class="hidden animate-fade-in max-w-3xl mx-auto space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-lg text-center space-y-5">
+        <div id="result-emoji" class="text-5xl">🎉</div>
+        <div class="space-y-1">
+          <h2 id="result-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Тест аяқталды!</h2>
+          <p id="result-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Нәтижеңіз сәтті сақталды.</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto pt-2">
+          <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 p-4 border border-emerald-100 dark:border-emerald-900/50">
+            <div id="res-score-pct" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0%</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Дәлдік</div>
+          </div>
+          <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/50 p-4 border border-amber-100 dark:border-amber-900/50">
+            <div id="res-correct" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400">0/0</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Дұрыс</div>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-4 border border-slate-200 dark:border-slate-700">
+            <div id="res-xp" class="text-2xl font-extrabold text-emerald-600 dark:text-amber-400">+0 XP</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Жиналды</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button onclick="navigate('home')" class="px-5 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            🏠 Басты бетке
+          </button>
+          <button id="retry-wrong-btn" onclick="startWrongReview()" class="hidden px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors">
+            🔄 Қатемен жұмыс
+          </button>
+          <button onclick="restartCurrentQuiz()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-amber-500 hover:from-emerald-700 hover:to-amber-600 shadow-md transition-all">
+            ↻ Қайта өту
+          </button>
+        </div>
+      </div>
+
+      <!-- Review List -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">Жауаптарды талдау</h3>
+        <div id="results-review-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: QUESTION BANK -->
+    <section id="view-bank" class="hidden animate-fade-in space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <input id="bank-search" oninput="renderBank()" type="text" placeholder="Сұрақ немесе жауап бойынша іздеу..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-amber-500" />
+        </div>
+        <div id="bank-count" class="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 text-right">
+          Барлығы: 0
+        </div>
+      </div>
+      <div id="bank-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+    Педагогика Тест 3 — Интерактивті Платформа • Барлық деректер браузеріңізде сақталады (<code class="text-emerald-600 dark:text-amber-400">ped3_</code>)
+  </footer>
+
+  <script>
+    // =========================================================
+    // 1. DEFAULT QUESTION BANK (ped3.doc - first variant is ALWAYS correct)
+    // =========================================================
+    const DEFAULT_QUESTIONS = [
+      { q: "Ағымдық, аралық, қорытынды бақылау", a: ["Бақылау түрлері", "Бақылау әдістері", "Бақылау формалары", "Бақылау құралдары", "Бақылау тәсілдері"] },
+      { q: "Ауызша, жазбаша бақылау", a: ["Бақылау әдістері", "Бақылау формалары", "Бақылау құралдары", "Бақылау түрлері", "Бақылау тәсілдері"] },
+      { q: "Мектепті басқару теориясы", a: ["Мектептану", "Педагогика", "Дидактика", "Методика", "Психология"] },
+      { q: "«Менеджмент» (ағыл.) термині қандай мағынаны білдіреді", a: ["Басқару", "Ұйымдастыру", "Талдау", "Жоспарлау", "Бақылау"] },
+      { q: "Басқарылатын жүйенің жай-күйін сипаттайтын, сондай-ақ оны дамыту мен жақсарту үшін қолданылатын пайдалы мағлұматтар, деректер, мәліметтер жиынтығы", a: ["Ақпарат", "Теория", "Практика", "Әдістер", "Жүйе"] },
+      { q: "Мектептегі ең маңызды жоспар", a: ["Мектептің жылдық жұмыс жоспары", "Күнтізбелік-тақырыптық жоспар", "Тәрбие жұмысының жоспары", "Директордың жеке жұмыс жоспары", "Нормативтік құжаттар"] },
+      { q: "Мектепте педагогикалық кеңестің төрағасы", a: ["Директор", "Мұғалім", "Директордың орынбасары", "Ата-ана", "Оқушы"] },
+      { q: "Мектепте оқу-тәрбие процесін басқаратын тұрақты орган", a: ["Педагогикалық кеңес", "Ата-аналар комитеті", "Оқушылар комитеті", "Әдістемелік кеңес", "Педагогикалық семинар"] },
+      { q: "Педагог кадрлардың мамандық дәрежесі мен кәсіби шеберлігін көтеруге бағытталған қызметтер жүйесі", a: ["Әдістемелік жұмыс", "Педагогикалық жұмыс", "Психологиялық жұмыс", "Ұйымдастырушылық жұмыс", "Бақылау жұмысы"] },
+      { q: "Ғылымның зерттеуге алатын саласы", a: ["Объекті", "Категория", "Ұғым", "Пәні", "Заң"] },
+      { q: "Ғылымның мәнін құрайтын негізі", a: ["Пәні", "Категория", "Объекті", "Ұғым", "Заң"] },
+      { q: "Көп элементтердің қосылуы барысында пайда болады", a: ["Жүйе", "Процесс", "Жіктеу", "Объекті", "Пәні"] },
+      { q: "Қандай да болсын жүйе жағдайының өзгеруі", a: ["Процесс", "Жіктеу", "Жүйе", "Объекті", "Пәні"] },
+      { q: "«Ұстаздар-оқушылар» жүйесі жағдайының өзгеруі", a: ["Педагогикалық процесс", "Білім беру", "Оқыту", "Тәрбиелеу", "Әлеуметтендіру"] },
+      { q: "Педагогикалық шындық қалай бейнеленеді", a: ["Категориялар мен ұғымдар арқылы", "Әдіс-тәсілдер арқылы", "Заңдар арқылы", "Заңдылықтар арқылы", "Принциптер арқылы"] },
+      { q: "Жас ұрпақтың әлеуметтік тәжірибені меңгеруі немен байланысты", a: ["Білім алу", "Әлеуметтену", "Оқыту", "Тәрбиелеу", "Дамыту"] },
+      { q: "Білім беруді жүзеге асыру жолы", a: ["Оқыту", "Әлеуметтену", "Тәрбиелеу", "Білім алу", "Дамыту"] },
+      { q: "Тұлғаның өзін-өзі сезінуі, әлеуметке енуі", a: ["Әлеуметтену", "Оқыту", "Тәрбиелеу", "Білім алу", "Дамыту"] },
+      { q: "Педагогика ғылымының жүйесі", a: ["Жалпы педагогика, педагогика тарихы, салыстырмалы педагогика, жеке пәндер әдістемесі", "Эстетика, этика", "Философия, мәдениеттану", "Психология, педагогика", "Анатомия, физиология, гигиена"] },
+      { q: "Зерттеу процесі туралы ілім", a: ["Әдіснама", "Пән", "Әдіс-тәсілдер", "Таным", "Теория"] },
+      { q: "Таным процесінің нәтижесі", a: ["Теория", "Практика", "Тәжірибе", "Әдіснама", "Процесс"] },
+      { q: "Танымға жету мен оны құру тәсілі", a: ["Әдіснама", "Теория", "Практика", "Тәжірибе", "Процесс"] },
+      { q: "Зерттеуші-мұғалім өзі жүргізетін бақылаудың түрі", a: ["Тікелей", "Жанама", "Үздіксіз", "Дискретті", "Жасырын"] },
+      { q: "Зерттеуші басқа бір адамдардың көмегімен жүргізетін бақылаудың түрі", a: ["Жанама", "Тікелей", "Үздіксіз", "Дискретті", "Жасырын"] },
+      { q: "Үзіліс жасап, артынан жалғастыратын бақылаудың түрі", a: ["Дискретті", "Жанама", "Тікелей", "Үздіксіз", "Жасырын"] },
+      { q: "Техникалық құралдардың көмегімен жүргізілетін бақылаудың түрі", a: ["Жасырын", "Жанама", "Тікелей", "Үздіксіз", "Дискретті"] },
+      { q: "Оқушыны сабақта, үзілісте, мектептен тыс бақылаудың түрі", a: ["Үздіксіз", "Жанама", "Тікелей", "Дискретті", "Жасырын"] },
+      { q: "Әңгіме әдісінің жетістігі", a: ["Тікелей қарым-қатынас жасау", "Дайын жауаптарды таңдау", "Аз уақыт жұмсалады", "Көп уақыт жұмсалады", "Қарапайымдылығы"] },
+      { q: "Анкета әдісінің жетістігі", a: ["Аз уақыт жұмсалады", "Дайын жауаптарды таңдау", "Тікелей қарым-қатынас жасау", "Көп уақыт жұмсалады", "Қарапайымдылығы"] },
+      { q: "Педагогикалық бақылаудың жетістігі", a: ["Қарапайымдылығы", "Дайын жауаптарды таңдау", "Тікелей қарым-қатынас жасау", "Аз уақыт жұмсалады", "Көп уақыт жұмсалады"] },
+      { q: "Сұрақтарға өз ойынан жауап беретін анкета түрі", a: ["Ашық", "Полярлық", "Жабық", "Атаулы", "Анонимдік"] },
+      { q: "Дайын жауаптарды таңдайтын анкета түрі", a: ["Жабық", "Полярлық", "Ашық", "Атаулы", "Анонимдік"] },
+      { q: "Тар мағынадағы тәрбиенің анықтамасы", a: ["Жас ұрпаққа жалпы адамзаттық құндылықтарды игерту үшін ата-аналар мен мұғалімдердің бірлескен іс-әрекеті", "Жеке тұлғаның дамуы", "Қалыптасу", "Санаға әсер ету", "Белгілі бір әлеуметтік қызметтер атқаратын қоғамдық құбылыс"] },
+      { q: "Кең мағынадағы тәрбиенің анықтамасы", a: ["Белгілі бір әлеуметтік қызметтер атқаратын қоғамдық құбылыс", "Жас ұрпаққа жалпы адамзаттық құндылықтарды игерту үшін ата-аналар мен мұғалімдердің бірлескен іс-әрекеті", "Жеке тұлғаның дамуы", "Қалыптасу", "Санаға әсер ету"] },
+      { q: "Педагогтардың басшылығымен, баланың әлеуметтік тәжірибені меңгерудегі саналы, мақсатты іс-әрекеті", a: ["Тәрбие", "Білім", "Оқыту", "Даму", "Қалыптасу"] },
+      { q: "Педагогикалық процестің жеке дара бөліктері", a: ["Компоненттер", "Теория", "Практика", "Білім", "Объектілер"] },
+      { q: "Педагогикалық процестің әлеуметтік бөліктері", a: ["Ұстаздар, оқушылар", "Компоненттер", "Жағдайлар", "Мақсат, міндет, мазмұн, форма, әдістер", "Теория"] },
+      { q: "Жеке тұлғаның әлеуметтенуіне әсер ететін мегафакторлар", a: ["Космос, планета, әлем", "Ел, мемлекет, этнос, қоғам", "Тұрғылықты жері, ауылы, қаласы", "Отбасы, туыстары, көршілері, достары", "Тәрбие, орта, тұқым қуалаушылық"] },
+      { q: "Жеке тұлғаның әлеуметтенуіне әсер ететін макрофакторлар", a: ["Ел, мемлекет, этнос, қоғам", "Космос, планета, әлем", "Тұрғылықты жері, ауылы, қаласы", "Отбасы, туыстары, көршілері, достары", "Тәрбие, орта, тұқым қуалаушылық"] },
+      { q: "Жеке тұлғаның әлеуметтенуіне әсер ететін мезофакторлар", a: ["Тұрғылықты жері, ауылы, қаласы", "Космос, планета, әлем", "Ел, мемлекет, этнос, қоғам", "Отбасы, туыстары, көршілері, достары", "Тәрбие, орта, тұқым қуалаушылық"] }
+    ];
+
+    const CHUNK_SIZE = 40;
+    const STORAGE_PREFIX = 'ped3_';
+
+    // =========================================================
+    // 2. STATE & STORAGE HELPERS
+    // =========================================================
+    function loadState(key, fallback) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function saveState(key, value) {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+      } catch (e) {}
+    }
+
+    let QUESTIONS = loadState('questions', DEFAULT_QUESTIONS);
+    if (!Array.isArray(QUESTIONS) || QUESTIONS.length === 0) {
+      QUESTIONS = [...DEFAULT_QUESTIONS];
+    }
+
+    let quizMode = 'study'; // 'study' | 'exam'
+    let xp = loadState('xp', 0);
+    let streak = 0;
+    let bestScores = loadState('best_scores', {});
+    let wrongIndices = loadState('wrong_indices', []);
+    let currentQuiz = null;
+
+    // =========================================================
+    // 3. IMPORTER (<question> & <variant> parser)
+    // =========================================================
+    function openImporter() {
+      const modal = document.getElementById('importer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('importer-textarea').focus();
+    }
+
+    function closeImporter() {
+      const modal = document.getElementById('importer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function parseAndImportQuestions() {
+      const raw = document.getElementById('importer-textarea').value || '';
+      if (!raw.trim()) {
+        showToast('Алдымен мәтінді қойыңыз!');
+        return;
+      }
+
+      const blocks = raw.split(/<question>/i).map(b => b.trim()).filter(Boolean);
+      const parsed = [];
+
+      blocks.forEach(block => {
+        const parts = block.split(/<variant>/i).map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          const qText = parts[0].replace(/\s+/g, ' ').trim();
+          const variants = parts.slice(1).map(v => v.replace(/\s+/g, ' ').trim()).filter(Boolean);
+          if (qText && variants.length >= 2) {
+            parsed.push({ q: qText, a: variants });
+          }
+        }
+      });
+
+      if (parsed.length === 0) {
+        showToast('Сұрақтар табылмады. <question> және <variant> тегтерін тексеріңіз.');
+        return;
+      }
+
+      QUESTIONS = QUESTIONS.concat(parsed);
+      saveState('questions', QUESTIONS);
+      document.getElementById('importer-textarea').value = '';
+      closeImporter();
+      syncCounts();
+      renderSections();
+      if (!document.getElementById('view-bank').classList.contains('hidden')) {
+        renderBank();
+      }
+      showToast(`Сәтті қосылды: +${parsed.length} сұрақ! Барлығы: ${QUESTIONS.length}`);
+    }
+
+    function resetToDefaultBank() {
+      QUESTIONS = [...DEFAULT_QUESTIONS];
+      wrongIndices = [];
+      bestScores = {};
+      saveState('questions', QUESTIONS);
+      saveState('wrong_indices', wrongIndices);
+      saveState('best_scores', bestScores);
+      closeImporter();
+      syncCounts();
+      renderSections();
+      updateHeaderStats();
+      if (!document.getElementById('view-bank').classList.contains('hidden')) {
+        renderBank();
+      }
+      showToast('Әдепкі 40 сұрақтан тұратын база қалпына келтірілді.');
+    }
+
+    function syncCounts() {
+      document.getElementById('total-count-tab').textContent = QUESTIONS.length;
+      document.getElementById('hero-total-q').textContent = `${QUESTIONS.length} сұрақ`;
+    }
+
+    // =========================================================
+    // 4. THEME & INITIALIZATION
+    // =========================================================
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        icon.textContent = '☀️';
+      } else {
+        html.classList.remove('dark');
+        icon.textContent = '🌙';
+      }
+      saveState('theme', theme);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function updateHeaderStats() {
+      const level = Math.floor(xp / 100) + 1;
+      document.getElementById('header-xp').textContent = `${xp} XP`;
+      document.getElementById('header-level').textContent = `Деңгей ${level}`;
+      document.getElementById('header-streak').textContent = streak;
+      document.getElementById('stat-wrong-count').textContent = wrongIndices.length;
+      document.getElementById('wrong-btn-count').textContent = wrongIndices.length;
+
+      const scores = Object.values(bestScores);
+      const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+      document.getElementById('stat-best-avg').textContent = `${avg}%`;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================
+    // 5. NAVIGATION
+    // =========================================================
+    function navigate(view) {
+      ['home', 'quiz', 'results', 'bank'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+
+      const tabHome = document.getElementById('tab-home');
+      const tabBank = document.getElementById('tab-bank');
+      if (view === 'bank') {
+        tabBank.className = "px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-emerald-600 dark:text-amber-400 shadow-sm";
+        tabHome.className = "px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white";
+        renderBank();
+      } else {
+        tabHome.className = "px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-emerald-600 dark:text-amber-400 shadow-sm";
+        tabBank.className = "px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white";
+      }
+
+      if (view === 'home') {
+        stopTimer();
+        renderSections();
+        updateHeaderStats();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setQuizMode(mode) {
+      quizMode = mode;
+      const studyBtn = document.getElementById('mode-study-btn');
+      const examBtn = document.getElementById('mode-exam-btn');
+      if (mode === 'study') {
+        studyBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm";
+        examBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white";
+      } else {
+        examBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-amber-500 text-white shadow-sm";
+        studyBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white";
+      }
+    }
+
+    // =========================================================
+    // 6. SECTIONS GRID
+    // =========================================================
+    function renderSections() {
+      const grid = document.getElementById('sections-grid');
+      grid.innerHTML = '';
+      const totalSections = Math.ceil(QUESTIONS.length / CHUNK_SIZE);
+
+      for (let i = 0; i < totalSections; i++) {
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(start + CHUNK_SIZE, QUESTIONS.length);
+        const sectionId = `sec_${i + 1}`;
+        const best = bestScores[sectionId];
+
+        const card = document.createElement('button');
+        card.onclick = () => startSectionQuiz(i, start, end);
+        card.className = "text-left bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-amber-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4 group";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-amber-400">Бөлім ${i + 1}</div>
+              <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">${start + 1}–${end} сұрақтар</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${best >= 80 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">
+              ${best !== undefined ? `Үздік: ${best}%` : 'Жаңа'}
+            </span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all" style="width: ${best || 0}%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>${end - start} сұрақ</span>
+              <span class="group-hover:text-emerald-600 dark:group-hover:text-amber-400 font-semibold">Бастау →</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    // =========================================================
+    // 7. QUIZ ENGINE
+    // =========================================================
+    function buildQuizItems(indices) {
+      return indices.map(qIndex => {
+        const src = QUESTIONS[qIndex];
+        const opts = src.a.map((text, idx) => ({ text, isCorrect: idx === 0 }));
+        return {
+          qIndex,
+          q: src.q,
+          options: shuffle(opts),
+          selected: null
+        };
+      });
+    }
+
+    function startSectionQuiz(secIdx, start, end) {
+      const indices = [];
+      for (let i = start; i < end; i++) indices.push(i);
+      beginQuiz(`sec_${secIdx + 1}`, `Бөлім ${secIdx + 1} (${start + 1}–${end})`, indices);
+    }
+
+    function startRandomQuiz() {
+      const allIndices = QUESTIONS.map((_, i) => i);
+      const picked = shuffle(allIndices).slice(0, Math.min(40, QUESTIONS.length));
+      beginQuiz('random_40', 'Кездейсоқ 40 сұрақ', picked);
+    }
+
+    function startWrongReview() {
+      const validWrong = wrongIndices.filter(idx => idx >= 0 && idx < QUESTIONS.length);
+      if (!validWrong.length) {
+        showToast('Қазіргі уақытта қате сұрақтар жоқ! Жарайсыз!');
+        return;
+      }
+      beginQuiz('wrong_review', `Қатемен жұмыс (${validWrong.length})`, shuffle(validWrong));
+    }
+
+    function restartCurrentQuiz() {
+      if (!currentQuiz) return navigate('home');
+      const indices = currentQuiz.items.map(it => it.qIndex).filter(idx => idx < QUESTIONS.length);
+      beginQuiz(currentQuiz.id, currentQuiz.title, indices);
+    }
+
+    function beginQuiz(id, title, indices) {
+      stopTimer();
+      currentQuiz = {
+        id,
+        title,
+        indices,
+        items: buildQuizItems(indices),
+        index: 0,
+        timerSec: indices.length * 60,
+        timerId: null
+      };
+
+      document.getElementById('quiz-title-badge').textContent = title;
+      document.getElementById('quiz-mode-badge').textContent = quizMode === 'study' ? '📖 Оқу режимі' : '⏱ Емтихан режимі';
+
+      const timerEl = document.getElementById('quiz-timer');
+      if (quizMode === 'exam') {
+        timerEl.classList.remove('hidden');
+        updateTimerUI();
+        currentQuiz.timerId = setInterval(() => {
+          currentQuiz.timerSec--;
+          updateTimerUI();
+          if (currentQuiz.timerSec <= 0) {
+            stopTimer();
+            showToast('Уақыт аяқталды! Нәтиже есептелуде.');
+            finishQuiz();
+          }
+        }, 1000);
+      } else {
+        timerEl.classList.add('hidden');
+      }
+
+      navigate('quiz');
+      renderQuestion();
+    }
+
+    function stopTimer() {
+      if (currentQuiz && currentQuiz.timerId) {
+        clearInterval(currentQuiz.timerId);
+        currentQuiz.timerId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(currentQuiz.timerSec / 60)).padStart(2, '0');
+      const s = String(currentQuiz.timerSec % 60).padStart(2, '0');
+      document.getElementById('quiz-timer').textContent = `${m}:${s}`;
+    }
+
+    function renderQuestion() {
+      const item = currentQuiz.items[currentQuiz.index];
+      const total = currentQuiz.items.length;
+      const pct = Math.round(((currentQuiz.index) / total) * 100);
+
+      document.getElementById('quiz-progress-text').textContent = `Сұрақ ${currentQuiz.index + 1} / ${total}`;
+      document.getElementById('quiz-progress-pct').textContent = `${pct}%`;
+      document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+      document.getElementById('question-text').textContent = item.q;
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      const feedback = document.getElementById('study-feedback');
+      feedback.classList.add('hidden');
+
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.onclick = () => selectOption(i);
+        const isAnswered = item.selected !== null;
+        let classes = "w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-3 text-sm sm:text-base font-medium ";
+
+        if (!isAnswered) {
+          classes += "border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-500 dark:hover:border-amber-400 hover:bg-emerald-50/40 dark:hover:bg-amber-950/30";
+        } else if (quizMode === 'study') {
+          if (opt.isCorrect) {
+            classes += "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200";
+          } else if (item.selected === i && !opt.isCorrect) {
+            classes += "border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200";
+          } else {
+            classes += "border-slate-200 dark:border-slate-800 opacity-60";
+          }
+        } else {
+          if (item.selected === i) {
+            classes += "border-amber-500 dark:border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-100";
+          } else {
+            classes += "border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-amber-400";
+          }
+        }
+
+        btn.className = classes;
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold border border-current/20 bg-white/70 dark:bg-slate-900/60">
+            ${i + 1}
+          </span>
+          <span class="pt-0.5">${escapeHtml(opt.text)}</span>
+        `;
+        container.appendChild(btn);
+      });
+
+      if (quizMode === 'study' && item.selected !== null) {
+        const chosen = item.options[item.selected];
+        feedback.classList.remove('hidden');
+        if (chosen.isCorrect) {
+          feedback.className = "rounded-2xl p-4 text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 animate-pop";
+          feedback.textContent = "✅ Дұрыс жауап! +10 XP";
+        } else {
+          const right = item.options.find(o => o.isCorrect);
+          feedback.className = "rounded-2xl p-4 text-sm font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 animate-pop";
+          feedback.textContent = `❌ Қате. Дұрыс жауап: ${right.text}`;
+        }
+      }
+
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      prevBtn.classList.toggle('hidden', currentQuiz.index === 0 || quizMode === 'study');
+      nextBtn.disabled = item.selected === null;
+      nextBtn.textContent = currentQuiz.index === total - 1 ? 'Аяқтау ✓' : 'Келесі →';
+    }
+
+    function selectOption(optIdx) {
+      const item = currentQuiz.items[currentQuiz.index];
+      if (quizMode === 'study' && item.selected !== null) return;
+
+      item.selected = optIdx;
+      if (quizMode === 'study') {
+        const isCorrect = item.options[optIdx].isCorrect;
+        if (isCorrect) {
+          xp += 10;
+          streak++;
+          saveState('xp', xp);
+          wrongIndices = wrongIndices.filter(idx => idx !== item.qIndex);
+          saveState('wrong_indices', wrongIndices);
+        } else {
+          streak = 0;
+          if (!wrongIndices.includes(item.qIndex)) {
+            wrongIndices.push(item.qIndex);
+            saveState('wrong_indices', wrongIndices);
+          }
+        }
+        updateHeaderStats();
+      }
+      renderQuestion();
+    }
+
+    function prevQuestion() {
+      if (currentQuiz.index > 0) {
+        currentQuiz.index--;
+        renderQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      const item = currentQuiz.items[currentQuiz.index];
+      if (item.selected === null) return;
+      if (currentQuiz.index < currentQuiz.items.length - 1) {
+        currentQuiz.index++;
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function confirmExitQuiz() {
+      stopTimer();
+      navigate('home');
+    }
+
+    function finishQuiz() {
+      stopTimer();
+      let correctCount = 0;
+      let earnedXp = 0;
+
+      currentQuiz.items.forEach(item => {
+        const chosen = item.selected !== null ? item.options[item.selected] : null;
+        const ok = chosen && chosen.isCorrect;
+        if (ok) {
+          correctCount++;
+          if (quizMode === 'exam') {
+            earnedXp += 10;
+            wrongIndices = wrongIndices.filter(idx => idx !== item.qIndex);
+          }
+        } else {
+          if (!wrongIndices.includes(item.qIndex)) wrongIndices.push(item.qIndex);
+        }
+      });
+
+      if (quizMode === 'study') earnedXp = correctCount * 10;
+      else {
+        xp += earnedXp;
+        saveState('xp', xp);
+      }
+      saveState('wrong_indices', wrongIndices);
+
+      const total = currentQuiz.items.length;
+      const pct = Math.round((correctCount / total) * 100);
+
+      if (currentQuiz.id.startsWith('sec_')) {
+        if (bestScores[currentQuiz.id] === undefined || pct > bestScores[currentQuiz.id]) {
+          bestScores[currentQuiz.id] = pct;
+          saveState('best_scores', bestScores);
+        }
+      }
+
+      updateHeaderStats();
+
+      document.getElementById('res-score-pct').textContent = `${pct}%`;
+      document.getElementById('res-correct').textContent = `${correctCount}/${total}`;
+      document.getElementById('res-xp').textContent = `+${earnedXp} XP`;
+      document.getElementById('result-emoji').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '👏' : '💪';
+      document.getElementById('result-title').textContent = pct >= 80 ? 'Керемет нәтиже!' : pct >= 50 ? 'Жақсы нәтиже!' : 'Қайталап көріңіз!';
+      document.getElementById('result-subtitle').textContent = `${currentQuiz.title} • ${quizMode === 'study' ? 'Оқу режимі' : 'Емтихан режимі'}`;
+
+      const retryWrongBtn = document.getElementById('retry-wrong-btn');
+      retryWrongBtn.classList.toggle('hidden', wrongIndices.length === 0);
+
+      const reviewList = document.getElementById('results-review-list');
+      reviewList.innerHTML = '';
+      currentQuiz.items.forEach((item, idx) => {
+        const chosen = item.selected !== null ? item.options[item.selected] : null;
+        const ok = chosen && chosen.isCorrect;
+        const right = item.options.find(o => o.isCorrect);
+        const div = document.createElement('div');
+        div.className = `p-4 rounded-2xl border text-sm space-y-1.5 ${ok ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/25' : 'border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/25'}`;
+        div.innerHTML = `
+          <div class="font-bold text-slate-900 dark:text-white">${idx + 1}. ${escapeHtml(item.q)}</div>
+          <div class="${ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'} font-medium">
+            Сіздің жауабыңыз: ${chosen ? escapeHtml(chosen.text) : 'Жауап берілмеді'}
+          </div>
+          ${!ok ? `<div class="text-emerald-700 dark:text-emerald-300 font-semibold">Дұрыс жауап: ${escapeHtml(right.text)}</div>` : ''}
+        `;
+        reviewList.appendChild(div);
+      });
+
+      navigate('results');
+      if (pct >= 80) launchConfetti();
+    }
+
+    // =========================================================
+    // 8. QUESTION BANK TAB
+    // =========================================================
+    function renderBank() {
+      const query = (document.getElementById('bank-search').value || '').toLowerCase().trim();
+      const list = document.getElementById('bank-list');
+      list.innerHTML = '';
+
+      const filtered = QUESTIONS.map((item, idx) => ({ ...item, idx })).filter(item => {
+        if (!query) return true;
+        return item.q.toLowerCase().includes(query) || item.a.some(ans => ans.toLowerCase().includes(query));
+      });
+
+      document.getElementById('bank-count').textContent = `Көрсетілуде: ${filtered.length} / ${QUESTIONS.length}`;
+
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 space-y-3";
+        const answersHtml = item.a.map((ans, aIdx) => `
+          <li class="px-3 py-2 rounded-xl text-sm ${aIdx === 0 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800/60' : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300'}">
+            ${aIdx === 0 ? '✅ ' : ''}${escapeHtml(ans)}
+          </li>
+        `).join('');
+        card.innerHTML = `
+          <div class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+            <span class="text-emerald-600 dark:text-amber-400 mr-1">#${item.idx + 1}</span> ${escapeHtml(item.q)}
+          </div>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">${answersHtml}</ul>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function resetAllProgress() {
+      bestScores = {};
+      wrongIndices = [];
+      xp = 0;
+      streak = 0;
+      saveState('best_scores', bestScores);
+      saveState('wrong_indices', wrongIndices);
+      saveState('xp', xp);
+      renderSections();
+      updateHeaderStats();
+      showToast('Барлық прогресс тазаланды.');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================
+    // 9. KEYBOARD SHORTCUTS
+    // =========================================================
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('importer-modal');
+        if (!modal.classList.contains('hidden')) closeImporter();
+      }
+      const quizView = document.getElementById('view-quiz');
+      if (quizView.classList.contains('hidden') || !currentQuiz) return;
+
+      if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        const item = currentQuiz.items[currentQuiz.index];
+        if (idx < item.options.length) selectOption(idx);
+      } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+        const item = currentQuiz.items[currentQuiz.index];
+        if (item.selected !== null) nextQuestion();
+      }
+    });
+
+    // =========================================================
+    // 10. CONFETTI ANIMATION
+    // =========================================================
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#10b981', '#f59e0b', '#34d399', '#fbbf24', '#059669'];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: Math.random() * 8 + 4,
+        h: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 4 + 2.5,
+        vx: (Math.random() - 0.5) * 3,
+        rot: Math.random() * Math.PI
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += 0.08;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 180) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    // =========================================================
+    // 11. BOOTSTRAP
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = loadState('theme', 'light');
+      applyTheme(savedTheme);
+      syncCounts();
+      renderSections();
+      updateHeaderStats();
+    });
+  </script>
+</body>
+</html>
